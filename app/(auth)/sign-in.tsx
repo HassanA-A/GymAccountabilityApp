@@ -20,7 +20,7 @@ import { fonts, radius, space, useTheme, type ThemeColors } from '@/lib/theme';
 type Mode = 'in' | 'up';
 
 export default function SignIn() {
-  const { signIn, signUp, signInWithGoogle } = useAuth();
+  const { signIn, signUp, signInWithGoogle, signInWithApple } = useAuth();
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const [mode, setMode] = useState<Mode>('in');
@@ -29,9 +29,23 @@ export default function SignIn() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
+  const [appleBusy, setAppleBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   const isUp = mode === 'up';
+  const showApple = Platform.OS === 'ios';
+
+  async function apple() {
+    setMessage(null);
+    setAppleBusy(true);
+    try {
+      const { error } = await signInWithApple();
+      if (error) setMessage(error);
+      // On success the session arrives and the Gate routes onward.
+    } finally {
+      setAppleBusy(false);
+    }
+  }
 
   async function google() {
     setMessage(null);
@@ -89,9 +103,26 @@ export default function SignIn() {
           </View>
 
           <View style={styles.form}>
+            {showApple && (
+              <Pressable
+                onPress={apple}
+                disabled={appleBusy || busy || googleBusy}
+                style={({ pressed }) => [styles.apple, pressed && { opacity: 0.7 }]}
+              >
+                {appleBusy ? (
+                  <ActivityIndicator color="#000" />
+                ) : (
+                  <>
+                    <AppleLogo />
+                    <Text style={styles.appleText}>Continue with Apple</Text>
+                  </>
+                )}
+              </Pressable>
+            )}
+
             <Pressable
               onPress={google}
-              disabled={googleBusy || busy}
+              disabled={googleBusy || busy || appleBusy}
               style={({ pressed }) => [styles.google, pressed && { opacity: 0.7 }]}
             >
               {googleBusy ? (
@@ -157,6 +188,17 @@ export default function SignIn() {
   );
 }
 
+function AppleLogo() {
+  return (
+    <Svg width={18} height={18} viewBox="0 0 24 24">
+      <Path
+        fill="#000"
+        d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.08zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"
+      />
+    </Svg>
+  );
+}
+
 function GoogleG() {
   return (
     <Svg width={18} height={18} viewBox="0 0 48 48">
@@ -211,6 +253,16 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     backgroundColor: colors.surface,
   },
   googleText: { fontSize: 16, fontWeight: '700', color: colors.ink },
+  apple: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space(2.5),
+    minHeight: 52,
+    borderRadius: radius.md,
+    backgroundColor: '#fff',
+  },
+  appleText: { fontSize: 16, fontWeight: '700', color: '#000' },
   divider: { flexDirection: 'row', alignItems: 'center', gap: space(3), marginVertical: space(1) },
   dividerLine: { flex: 1, height: 1, backgroundColor: colors.line },
   dividerText: { fontSize: 13, fontWeight: '600', color: colors.inkFaint },

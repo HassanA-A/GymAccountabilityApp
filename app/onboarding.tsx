@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { createGroup, joinGroupByCode } from '@/lib/db';
+import { takeOnboardingGoal } from '@/lib/onboarding-prefs';
 import { useActiveGroup } from '@/lib/active-group';
 import { Milo } from '@/components/Milo';
 import { PrimaryButton } from '@/components/ui';
@@ -30,6 +31,14 @@ export default function Onboarding() {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Pre-fill the weekly goal with what they picked during the welcome intro
+  // (first crew only — once consumed it won't override later crews).
+  useEffect(() => {
+    takeOnboardingGoal().then((g) => {
+      if (g && [3, 4, 5, 6].includes(g)) setTarget(g);
+    });
+  }, []);
 
   async function go() {
     setError(null);

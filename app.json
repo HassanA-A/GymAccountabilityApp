@@ -16,6 +16,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "app.gymhud.huddle",
+      "usesAppleSignIn": true,
       "infoPlist": {
         "NSCameraUsageDescription": "Huddle uses your camera so you can snap a photo when you check in.",
         "NSPhotoLibraryUsageDescription": "Huddle lets you attach a photo from your library to a check-in.",
@@ -42,6 +43,7 @@
     },
     "plugins": [
       "expo-router",
+      "expo-apple-authentication",
       [
         "expo-notifications",
         {
