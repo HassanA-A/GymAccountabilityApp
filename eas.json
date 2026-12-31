@@ -28,6 +28,13 @@
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "ios": {
+        "ascAppId": "6807110495",
+        "ascApiKeyPath": "./AuthKey_CZQT48Q7BG.p8",
+        "ascApiKeyId": "CZQT48Q7BG",
+        "ascApiKeyIssuerId": "467594f3-f24a-4896-a78c-4afe924574a0"
+      }
+    }
   }
 }
