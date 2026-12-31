@@ -4,6 +4,7 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { ProProvider } from '@/lib/purchases';
 import { ActiveGroupProvider } from '@/lib/active-group';
 import { NotificationRegistrar } from '@/lib/notifications';
 import { ThemeProvider, useTheme } from '@/lib/theme';
@@ -56,11 +57,13 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <ThemeProvider>
         <AuthProvider>
-          <ActiveGroupProvider>
-            <NotificationRegistrar>
-              <ThemedApp />
-            </NotificationRegistrar>
-          </ActiveGroupProvider>
+          <ProProvider>
+            <ActiveGroupProvider>
+              <NotificationRegistrar>
+                <ThemedApp />
+              </NotificationRegistrar>
+            </ActiveGroupProvider>
+          </ProProvider>
         </AuthProvider>
       </ThemeProvider>
     </SafeAreaProvider>
