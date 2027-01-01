@@ -133,9 +133,9 @@ export const THEMES: Record<ThemeName, { label: string; colors: ThemeColors; isD
   cream: { label: 'Cream', colors: lightColors, isDark: false, swatches: ['#B4823C', '#5E8A3A', '#E7B44E'] },
 };
 
-// Ember, Caffeine and Lucent are the three offered in Settings; matcha/cream
-// stay defined so a previously-saved choice still loads.
-const THEME_ORDER: ThemeName[] = ['ember', 'caffeine', 'lucent'];
+// Caffeine is the default (original look); Ember and Lucent are offered as
+// alternatives. matcha/cream stay defined so a previously-saved choice loads.
+const THEME_ORDER: ThemeName[] = ['caffeine', 'ember', 'lucent'];
 const STORAGE_KEY = 'huddle.theme';
 
 // Web loads Bricolage Grotesque + Figtree via Google Fonts (see the PWA
@@ -154,15 +154,15 @@ type ThemeValue = {
 };
 
 const ThemeContext = createContext<ThemeValue>({
-  colors: emberColors,
+  colors: darkColors,
   isDark: true,
-  theme: 'ember',
+  theme: 'caffeine',
   setTheme: () => {},
   themes: [],
 });
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeName>('ember');
+  const [theme, setThemeState] = useState<ThemeName>('caffeine');
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
