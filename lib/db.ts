@@ -463,7 +463,7 @@ async function getStreak(userId: string, groupId: string): Promise<number> {
 export async function getCrew(group: Group, myUserId: string): Promise<CrewView> {
   // Three fixed round-trips regardless of crew size (streaks are batched into
   // one RPC instead of one query per member).
-  const [{ data: memberRows }, { data: checkRows }, { data: streakRows }] = await Promise.all([
+  const [{ data: memberRows }, { data: checkRows }, { data: streakRows }, blocked] = await Promise.all([
     supabase.from('group_members').select('profiles(*)').eq('group_id', group.id),
     supabase
       .from('check_ins')
@@ -471,10 +471,12 @@ export async function getCrew(group: Group, myUserId: string): Promise<CrewView>
       .eq('group_id', group.id)
       .gte('local_date', weekDates(group.week_start_dow)[0]),
     supabase.rpc('group_streaks', { p_group_id: group.id }),
+    getBlockedIds(),
   ]);
 
   const week = weekDates(group.week_start_dow);
-  const profiles = ((memberRows ?? []).map((r: any) => r.profiles).filter(Boolean)) as Profile[];
+  const profiles = (((memberRows ?? []).map((r: any) => r.profiles).filter(Boolean)) as Profile[])
+    .filter((p) => !blocked.has(p.id));
   const checks = (checkRows ?? []) as { user_id: string; local_date: string }[];
   const streaks = new Map<string, number>(
     ((streakRows ?? []) as { user_id: string; streak: number }[]).map((r) => [r.user_id, r.streak])
@@ -583,15 +585,18 @@ export type FeedItem = {
 
 /** The crew's recent check-ins, newest first — the daily feed, with reactions. */
 export async function getFeed(groupId: string, myUserId: string, limit = 80): Promise<FeedItem[]> {
-  const { data, error } = await supabase
-    .from('check_ins')
-    .select(
-      'id, user_id, local_date, activity, note, photo_url, created_at, profiles(id, display_name, avatar_url)'
-    )
-    .eq('group_id', groupId)
-    .order('local_date', { ascending: false })
-    .order('created_at', { ascending: false })
-    .limit(limit);
+  const [{ data, error }, blocked] = await Promise.all([
+    supabase
+      .from('check_ins')
+      .select(
+        'id, user_id, local_date, activity, note, photo_url, created_at, profiles(id, display_name, avatar_url)'
+      )
+      .eq('group_id', groupId)
+      .order('local_date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .limit(limit),
+    getBlockedIds(),
+  ]);
   if (error) throw new Error(error.message);
 
   const base = (data ?? [])
@@ -605,7 +610,7 @@ export async function getFeed(groupId: string, myUserId: string, limit = 80): Pr
       created_at: r.created_at as string,
       author: r.profiles as FeedItem['author'],
     }))
-    .filter((f) => f.author);
+    .filter((f) => f.author && !blocked.has(f.user_id));
 
   const summaries = new Map<string, ReactionSummary>();
   const ids = base.map((f) => f.id);
@@ -649,4 +654,38 @@ export async function toggleReaction(
       .insert({ check_in_id: checkInId, user_id: userId, emoji });
     if (error) throw new Error(error.message);
   }
+}
+
+/** IDs of users the signed-in user has blocked. Returns an empty set on any
+ *  error so the feed still renders. */
+export async function getBlockedIds(): Promise<Set<string>> {
+  const { data, error } = await supabase.from('blocked_users').select('blocked_id');
+  if (error) return new Set();
+  return new Set((data ?? []).map((r: any) => r.blocked_id as string));
+}
+
+/** Block a user — their check-ins and presence are hidden from you everywhere.
+ *  blocker_id defaults to auth.uid() in the database. */
+export async function blockUser(blockedId: string): Promise<void> {
+  const { error } = await supabase.from('blocked_users').insert({ blocked_id: blockedId });
+  if (error && !/duplicate|unique/i.test(error.message)) throw new Error(error.message);
+}
+
+/** Reverse a block. */
+export async function unblockUser(blockedId: string): Promise<void> {
+  const { error } = await supabase.from('blocked_users').delete().eq('blocked_id', blockedId);
+  if (error) throw new Error(error.message);
+}
+
+/** Report a check-in for objectionable content. Reviewed manually in the
+ *  Supabase dashboard (content_reports table). */
+export async function reportCheckIn(
+  checkInId: string,
+  reportedUserId: string,
+  reason: string
+): Promise<void> {
+  const { error } = await supabase
+    .from('content_reports')
+    .insert({ check_in_id: checkInId, reported_user_id: reportedUserId, reason });
+  if (error) throw new Error(error.message);
 }

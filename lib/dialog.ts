@@ -40,6 +40,35 @@ export function showMessage(title: string, message?: string): void {
   Alert.alert(title, message);
 }
 
+export type ActionOption = { key: string; label: string; destructive?: boolean };
+
+/** A little action sheet (native) / numbered prompt (web) that returns the
+ *  chosen option key, or null if dismissed. */
+export function chooseAction(title: string, options: ActionOption[]): Promise<string | null> {
+  if (Platform.OS === 'web') {
+    const list = options.map((o, i) => `${i + 1}. ${o.label}`).join('\n');
+    const raw = window.prompt(`${title}\n${list}\n\nEnter a number:`);
+    const idx = raw ? parseInt(raw, 10) - 1 : -1;
+    return Promise.resolve(options[idx]?.key ?? null);
+  }
+
+  return new Promise((resolve) => {
+    Alert.alert(
+      title,
+      undefined,
+      [
+        ...options.map((o) => ({
+          text: o.label,
+          style: (o.destructive ? 'destructive' : 'default') as 'destructive' | 'default',
+          onPress: () => resolve(o.key),
+        })),
+        { text: 'Cancel', style: 'cancel' as const, onPress: () => resolve(null) },
+      ],
+      { cancelable: true, onDismiss: () => resolve(null) }
+    );
+  });
+}
+
 export type PhotoSource = 'camera' | 'library';
 
 /** Browsers use their file picker; native devices get the platform action sheet. */

@@ -17,7 +17,7 @@ import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useAuth } from '@/lib/auth';
 import { useActiveGroup } from '@/lib/active-group';
-import { confirmAction, showMessage } from '@/lib/dialog';
+import { chooseAction, confirmAction, showMessage } from '@/lib/dialog';
 import {
   deleteGroup,
   getCrew,
@@ -29,6 +29,8 @@ import {
   sendNudge,
   setStepsEnabled,
   toggleReaction,
+  blockUser,
+  reportCheckIn,
   REACTION_EMOJIS,
   type CrewMember,
   type CrewView,
@@ -284,6 +286,45 @@ export default function Crew() {
     }
   }
 
+  async function onBlock(userId: string, name: string) {
+    const ok = await confirmAction({
+      title: `Block ${name}?`,
+      message: `You won't see ${name}'s check-ins or activity anymore. You can undo this later.`,
+      confirmLabel: 'Block',
+      destructive: true,
+    });
+    if (!ok) return;
+    try {
+      await blockUser(userId);
+      setFeed((prev) => prev.filter((f) => f.user_id !== userId));
+      setCrew((prev) =>
+        prev ? { ...prev, members: prev.members.filter((m) => m.profile.id !== userId) } : prev
+      );
+      showMessage('Blocked', `You won't see ${name}'s activity anymore.`);
+    } catch (error) {
+      showMessage('Could not block', error instanceof Error ? error.message : 'Please try again.');
+    }
+  }
+
+  async function onFeedMore(item: FeedItem) {
+    if (!user || item.user_id === user.id) return;
+    const name = item.author.display_name;
+    const choice = await chooseAction(`${name}'s check-in`, [
+      { key: 'report', label: 'Report check-in' },
+      { key: 'block', label: `Block ${name}`, destructive: true },
+    ]);
+    if (choice === 'report') {
+      try {
+        await reportCheckIn(item.id, item.user_id, 'Reported from feed');
+        showMessage('Reported', 'Thanks — our team will review this within 24 hours.');
+      } catch (error) {
+        showMessage('Could not report', error instanceof Error ? error.message : 'Please try again.');
+      }
+    } else if (choice === 'block') {
+      await onBlock(item.user_id, name);
+    }
+  }
+
   async function shareCode() {
     if (!crew) return;
     await Share.share({
@@ -421,13 +462,14 @@ export default function Crew() {
                 target={target}
                 nudging={nudgingId === m.profile.id}
                 onNudge={() => nudge(m)}
+                onBlock={() => onBlock(m.profile.id, m.profile.display_name)}
               />
             ))}
             <InviteCard code={crew.group.invite_code} onShare={shareCode} />
           </View>
         )}
 
-        {activeTab === 'feed' && <Feed feed={feed} onToggle={onToggleReaction} myUserId={user?.id} />}
+        {activeTab === 'feed' && <Feed feed={feed} onToggle={onToggleReaction} onMore={onFeedMore} myUserId={user?.id} />}
 
         {activeTab === 'board' && <Board members={crew.members} target={target} />}
 
@@ -487,9 +529,9 @@ function applyToggle(summary: ReactionSummary, emoji: string, wasMine: boolean):
 }
 
 function MemberCard({
-  member, labels, target, nudging, onNudge,
+  member, labels, target, nudging, onNudge, onBlock,
 }: {
-  member: CrewMember; labels: string[]; target: number; nudging: boolean; onNudge: () => void;
+  member: CrewMember; labels: string[]; target: number; nudging: boolean; onNudge: () => void; onBlock?: () => void;
 }) {
   const styles = useStyles();
   const onTrack = member.daysHit >= target;
@@ -510,6 +552,16 @@ function MemberCard({
           </Pressable>
         ) : member.streak > 0 ? (
           <Text style={styles.flame}>🔥 {member.streak}</Text>
+        ) : null}
+        {!member.isMe && onBlock ? (
+          <Pressable
+            onPress={onBlock}
+            hitSlop={8}
+            accessibilityLabel="More options"
+            style={({ pressed }) => [styles.moreBtn, pressed && { opacity: 0.5 }]}
+          >
+            <Text style={styles.moreText}>⋯</Text>
+          </Pressable>
         ) : null}
       </View>
       <View style={styles.week}>
@@ -713,7 +765,7 @@ function SettingRow({ label, value, onPress, action }: { label: string; value: s
   );
 }
 
-function Feed({ feed, onToggle, myUserId }: { feed: FeedItem[]; onToggle: (item: FeedItem, emoji: string) => void; myUserId?: string }) {
+function Feed({ feed, onToggle, onMore, myUserId }: { feed: FeedItem[]; onToggle: (item: FeedItem, emoji: string) => void; onMore?: (item: FeedItem) => void; myUserId?: string }) {
   const styles = useStyles();
   if (feed.length === 0) {
     return (
@@ -727,13 +779,13 @@ function Feed({ feed, onToggle, myUserId }: { feed: FeedItem[]; onToggle: (item:
     <View style={{ gap: space(3) }}>
       <Text style={styles.feedIntro}>Recent check-ins</Text>
       {feed.map((item) => (
-        <FeedCard key={item.id} item={item} onToggle={onToggle} isMine={item.user_id === myUserId} />
+        <FeedCard key={item.id} item={item} onToggle={onToggle} onMore={onMore} isMine={item.user_id === myUserId} />
       ))}
     </View>
   );
 }
 
-function FeedCard({ item, onToggle, isMine }: { item: FeedItem; onToggle: (item: FeedItem, emoji: string) => void; isMine?: boolean }) {
+function FeedCard({ item, onToggle, onMore, isMine }: { item: FeedItem; onToggle: (item: FeedItem, emoji: string) => void; onMore?: (item: FeedItem) => void; isMine?: boolean }) {
   const styles = useStyles();
   return (
     <View style={styles.feedCard}>
@@ -741,6 +793,16 @@ function FeedCard({ item, onToggle, isMine }: { item: FeedItem; onToggle: (item:
         <Avatar name={item.author.display_name} color={colorFor(item.author.id)} uri={item.author.avatar_url} size={38} />
         <Text style={styles.feedName}>{isMine ? 'You' : item.author.display_name}</Text>
         <Text style={styles.feedTime}>{timeAgo(item.created_at)}</Text>
+        {!isMine && onMore ? (
+          <Pressable
+            onPress={() => onMore(item)}
+            hitSlop={10}
+            accessibilityLabel="More options"
+            style={({ pressed }) => [styles.moreBtn, pressed && { opacity: 0.5 }]}
+          >
+            <Text style={styles.moreText}>⋯</Text>
+          </Pressable>
+        ) : null}
       </View>
       <View style={styles.activityTag}>
         <Text style={styles.activityTagText}>
@@ -862,6 +924,8 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   feedTop: { flexDirection: 'row', alignItems: 'center', gap: space(3) },
   feedName: { flex: 1, fontFamily: fonts.display, fontSize: 15, fontWeight: '800', color: colors.ink },
   feedTime: { fontFamily: fonts.ui, fontSize: 12, color: colors.inkFaint, fontWeight: '600' },
+  moreBtn: { paddingHorizontal: space(1.5), alignItems: 'center', justifyContent: 'center' },
+  moreText: { color: colors.inkFaint, fontSize: 20, fontWeight: '800', lineHeight: 22 },
   activityTag: { alignSelf: 'flex-start', backgroundColor: colors.surface2, borderRadius: radius.pill, paddingHorizontal: space(3), paddingVertical: space(1.5) },
   activityTagText: { fontFamily: fonts.ui, fontSize: 12, fontWeight: '700', color: colors.inkSoft },
   feedNote: { fontFamily: fonts.ui, fontSize: 14.5, color: colors.ink, lineHeight: 20 },
