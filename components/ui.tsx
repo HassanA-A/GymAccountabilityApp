@@ -107,22 +107,18 @@ export function Avatar({
   uri?: string | null;
 }) {
   const styles = useStyles();
-  const { colors } = useTheme();
   const dim = { width: size, height: size, borderRadius: size * 0.34 };
-  if (uri) {
-    return (
-      <Image
-        source={{ uri }}
-        style={[styles.avatar, dim, { backgroundColor: colors.surface2 }]}
-        contentFit="cover"
-      />
-    );
-  }
+  // Always render the colored initial as the base, and overlay the photo on
+  // top when there is one. If the URL is missing or fails to load, the initial
+  // shows through instead of a blank black square.
   return (
-    <View style={[styles.avatar, dim, { backgroundColor: color }]}>
+    <View style={[styles.avatar, dim, { backgroundColor: color, overflow: 'hidden' }]}>
       <Text style={[styles.avatarText, { fontSize: size * 0.42 }]}>
         {name.trim().charAt(0).toUpperCase() || '?'}
       </Text>
+      {uri ? (
+        <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+      ) : null}
     </View>
   );
 }
