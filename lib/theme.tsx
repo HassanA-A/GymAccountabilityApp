@@ -75,17 +75,67 @@ export const matchaColors: ThemeColors = {
   danger: '#E88A6F',
 };
 
+// Ember — deep teal + cream + orange (the default / hero look).
+export const emberColors: ThemeColors = {
+  bg: '#0D1B19',
+  bg2: '#102420',
+  surface: '#13302C',
+  surface2: '#1B3B35',
+  ink: '#F1EBDD',
+  inkSoft: '#AFC0BA',
+  inkFaint: '#6E847E',
+  line: '#22453E',
+  coral: '#ED8137',
+  coralDeep: '#D96E27',
+  blush: '#F2A268',
+  mint: '#6FC99A',
+  mintBg: '#12332A',
+  teal: '#35B39B',
+  gold: '#EFC15B',
+  duck: '#F5CE7A',
+  white: '#FFFFFF',
+  onCoral: '#241006',
+  danger: '#E8745A',
+};
+
+// Lucent — obsidian + porcelain + ion blue.
+export const lucentColors: ThemeColors = {
+  bg: '#08090D',
+  bg2: '#0D0F15',
+  surface: '#13151C',
+  surface2: '#1B1E27',
+  ink: '#EEF0F6',
+  inkSoft: '#A9AEBE',
+  inkFaint: '#6B7080',
+  line: '#232734',
+  coral: '#2454FF',
+  coralDeep: '#1B45E0',
+  blush: '#5B7BFF',
+  mint: '#3DD68C',
+  mintBg: '#122A20',
+  teal: '#3AA0FF',
+  gold: '#E6B94E',
+  duck: '#F0C768',
+  white: '#FFFFFF',
+  onCoral: '#FFFFFF',
+  danger: '#FF6B5E',
+};
+
 export type ThemeColors = { [K in keyof typeof lightColors]: string };
 
-export type ThemeName = 'caffeine' | 'matcha' | 'cream';
+export type ThemeName = 'ember' | 'caffeine' | 'lucent' | 'matcha' | 'cream';
 
 export const THEMES: Record<ThemeName, { label: string; colors: ThemeColors; isDark: boolean; swatches: string[] }> = {
-  caffeine: { label: 'Caffeine', colors: darkColors, isDark: true, swatches: ['#8B5E3C', '#DCB985', '#C4D89A'] },
+  ember: { label: 'Ember', colors: emberColors, isDark: true, swatches: ['#13302C', '#F1EBDD', '#ED8137'] },
+  caffeine: { label: 'Caffeine', colors: darkColors, isDark: true, swatches: ['#6F4E37', '#DCB985', '#C4D89A'] },
+  lucent: { label: 'Lucent', colors: lucentColors, isDark: true, swatches: ['#08090D', '#EEF0F6', '#2454FF'] },
   matcha: { label: 'Matcha', colors: matchaColors, isDark: true, swatches: ['#4E7A3E', '#A8D08A', '#D8C58A'] },
   cream: { label: 'Cream', colors: lightColors, isDark: false, swatches: ['#B4823C', '#5E8A3A', '#E7B44E'] },
 };
 
-const THEME_ORDER: ThemeName[] = ['caffeine', 'matcha', 'cream'];
+// Ember, Caffeine and Lucent are the three offered in Settings; matcha/cream
+// stay defined so a previously-saved choice still loads.
+const THEME_ORDER: ThemeName[] = ['ember', 'caffeine', 'lucent'];
 const STORAGE_KEY = 'huddle.theme';
 
 // Web loads Bricolage Grotesque + Figtree via Google Fonts (see the PWA
@@ -104,15 +154,15 @@ type ThemeValue = {
 };
 
 const ThemeContext = createContext<ThemeValue>({
-  colors: darkColors,
+  colors: emberColors,
   isDark: true,
-  theme: 'caffeine',
+  theme: 'ember',
   setTheme: () => {},
   themes: [],
 });
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeName>('caffeine');
+  const [theme, setThemeState] = useState<ThemeName>('ember');
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
