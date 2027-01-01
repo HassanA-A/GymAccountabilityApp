@@ -231,6 +231,10 @@ export default function You() {
 
             {/* Account */}
             <View style={styles.group}>
+              <Pressable onPress={() => router.push('/share')} style={styles.linkRow}>
+                <Text style={styles.linkLabel}>Share my streak</Text><Text style={styles.chev}>›</Text>
+              </Pressable>
+              <View style={styles.rowDivider} />
               <Pressable onPress={() => router.push('/paywall')} style={styles.linkRow}>
                 <Text style={styles.linkLabel}>Huddle Pro</Text><Text style={styles.chev}>›</Text>
               </Pressable>
