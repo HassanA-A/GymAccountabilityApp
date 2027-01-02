@@ -1,0 +1,30 @@
+name: iOS build → TestFlight
+
+# Trigger a cloud build + TestFlight submit from anywhere — no computer needed.
+# Run it from the GitHub mobile app (or github.com): Actions tab →
+# "iOS build → TestFlight" → Run workflow → pick branch `main`.
+
+on:
+  workflow_dispatch:
+    inputs:
+      submit:
+        description: Auto-submit to TestFlight after the build
+        type: boolean
+        default: true
+
+jobs:
+  ios:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci
+      - name: Queue EAS build (and submit)
+        run: |
+          eas build --platform ios --profile production --non-interactive --no-wait ${{ inputs.submit && '--auto-submit' || '' }}
