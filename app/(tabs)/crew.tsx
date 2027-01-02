@@ -804,13 +804,23 @@ function FeedCard({ item, onToggle, onMore, isMine }: { item: FeedItem; onToggle
           </Pressable>
         ) : null}
       </View>
-      <View style={styles.activityTag}>
-        <Text style={styles.activityTagText}>
-          {ACTIVITY_EMOJI[item.activity] ?? '✨'} {ACTIVITY_LABEL[item.activity] ?? 'Moved'}
-        </Text>
-      </View>
+      {item.photo_url ? (
+        <View style={styles.photoWrap}>
+          <Image source={{ uri: item.photo_url }} style={styles.feedPhoto} contentFit="cover" />
+          <View style={styles.photoChip}>
+            <Text style={styles.photoChipText}>
+              {ACTIVITY_EMOJI[item.activity] ?? '✨'} {ACTIVITY_LABEL[item.activity] ?? 'Moved'}
+            </Text>
+          </View>
+        </View>
+      ) : (
+        <View style={styles.activityTag}>
+          <Text style={styles.activityTagText}>
+            {ACTIVITY_EMOJI[item.activity] ?? '✨'} {ACTIVITY_LABEL[item.activity] ?? 'Moved'}
+          </Text>
+        </View>
+      )}
       {item.note ? <Text style={styles.feedNote}>{item.note}</Text> : null}
-      {item.photo_url ? <Image source={{ uri: item.photo_url }} style={styles.feedPhoto} contentFit="cover" /> : null}
       <View style={styles.reactionRow}>
         {REACTION_EMOJIS.map((emoji) => {
           const count = item.reactions.counts[emoji] ?? 0;
@@ -929,10 +939,13 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   activityTag: { alignSelf: 'flex-start', backgroundColor: colors.surface2, borderRadius: radius.pill, paddingHorizontal: space(3), paddingVertical: space(1.5) },
   activityTagText: { fontFamily: fonts.ui, fontSize: 12, fontWeight: '700', color: colors.inkSoft },
   feedNote: { fontFamily: fonts.ui, fontSize: 14.5, color: colors.ink, lineHeight: 20 },
-  feedPhoto: { width: '100%', height: 220, borderRadius: radius.md, backgroundColor: colors.surface2 },
+  photoWrap: { position: 'relative', borderRadius: radius.md, overflow: 'hidden', marginTop: space(0.5) },
+  feedPhoto: { width: '100%', height: 248, backgroundColor: colors.surface2 },
+  photoChip: { position: 'absolute', left: space(3), bottom: space(3), backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: radius.pill, paddingHorizontal: space(3), paddingVertical: space(1.5) },
+  photoChipText: { fontFamily: fonts.ui, fontSize: 13, fontWeight: '800', color: '#FFFFFF' },
   reactionRow: { flexDirection: 'row', gap: space(2), marginTop: space(1) },
   reaction: { flexDirection: 'row', alignItems: 'center', gap: space(1), backgroundColor: colors.surface2, borderRadius: radius.pill, paddingHorizontal: space(3), paddingVertical: space(1.5) },
-  reactionOn: { backgroundColor: 'rgba(220,185,133,0.18)' },
+  reactionOn: { backgroundColor: 'rgba(242,78,30,0.16)' },
   reactionEmoji: { fontSize: 15 },
   reactionCount: { fontFamily: fonts.ui, fontSize: 12, fontWeight: '800', color: colors.inkSoft },
   reactionCountOn: { color: colors.coral },
