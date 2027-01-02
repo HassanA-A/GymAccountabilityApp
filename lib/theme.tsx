@@ -121,11 +121,35 @@ export const lucentColors: ThemeColors = {
   danger: '#FF6B5E',
 };
 
+// Clean — light, minimal, orange accent (Cal AI / Strava direction). Default.
+export const cleanColors: ThemeColors = {
+  bg: '#FFFFFF',
+  bg2: '#F6F5F3',
+  surface: '#FFFFFF',
+  surface2: '#F6F5F3',
+  ink: '#0B0B0C',
+  inkSoft: '#6B7280',
+  inkFaint: '#9CA3AF',
+  line: '#ECEAE6',
+  coral: '#F24E1E',
+  coralDeep: '#D83E12',
+  blush: '#FB8B64',
+  mint: '#2E7D5B',
+  mintBg: '#E7F1EC',
+  teal: '#3A6EA5',
+  gold: '#E0A43B',
+  duck: '#F0B64E',
+  white: '#FFFFFF',
+  onCoral: '#FFFFFF',
+  danger: '#E5484D',
+};
+
 export type ThemeColors = { [K in keyof typeof lightColors]: string };
 
-export type ThemeName = 'ember' | 'caffeine' | 'lucent' | 'matcha' | 'cream';
+export type ThemeName = 'clean' | 'ember' | 'caffeine' | 'lucent' | 'matcha' | 'cream';
 
 export const THEMES: Record<ThemeName, { label: string; colors: ThemeColors; isDark: boolean; swatches: string[] }> = {
+  clean: { label: 'Clean', colors: cleanColors, isDark: false, swatches: ['#FFFFFF', '#0B0B0C', '#F24E1E'] },
   ember: { label: 'Ember', colors: emberColors, isDark: true, swatches: ['#13302C', '#F1EBDD', '#ED8137'] },
   caffeine: { label: 'Caffeine', colors: darkColors, isDark: true, swatches: ['#6F4E37', '#DCB985', '#C4D89A'] },
   lucent: { label: 'Lucent', colors: lucentColors, isDark: true, swatches: ['#08090D', '#EEF0F6', '#2454FF'] },
@@ -133,9 +157,9 @@ export const THEMES: Record<ThemeName, { label: string; colors: ThemeColors; isD
   cream: { label: 'Cream', colors: lightColors, isDark: false, swatches: ['#B4823C', '#5E8A3A', '#E7B44E'] },
 };
 
-// Caffeine is the default (original look); Ember and Lucent are offered as
-// alternatives. matcha/cream stay defined so a previously-saved choice loads.
-const THEME_ORDER: ThemeName[] = ['caffeine', 'ember', 'lucent'];
+// Clean (light) is the default. Ember, Caffeine and Lucent are alternatives;
+// matcha/cream stay defined so a previously-saved choice still loads.
+const THEME_ORDER: ThemeName[] = ['clean', 'ember', 'caffeine', 'lucent'];
 const STORAGE_KEY = 'huddle.theme';
 
 // Web loads Bricolage Grotesque + Figtree via Google Fonts (see the PWA
@@ -154,15 +178,15 @@ type ThemeValue = {
 };
 
 const ThemeContext = createContext<ThemeValue>({
-  colors: darkColors,
-  isDark: true,
-  theme: 'caffeine',
+  colors: cleanColors,
+  isDark: false,
+  theme: 'clean',
   setTheme: () => {},
   themes: [],
 });
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeName>('caffeine');
+  const [theme, setThemeState] = useState<ThemeName>('clean');
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
