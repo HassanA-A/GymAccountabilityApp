@@ -144,11 +144,35 @@ export const cleanColors: ThemeColors = {
   danger: '#E5484D',
 };
 
+// Onyx — clean, minimal DARK (same direction as Clean, default look).
+export const onyxColors: ThemeColors = {
+  bg: '#0B0B0C',
+  bg2: '#151517',
+  surface: '#141416',
+  surface2: '#1D1D20',
+  ink: '#F5F5F6',
+  inkSoft: '#A1A1A8',
+  inkFaint: '#6B6B72',
+  line: '#262629',
+  coral: '#F24E1E',
+  coralDeep: '#D83E12',
+  blush: '#FB8B64',
+  mint: '#3DD68C',
+  mintBg: '#12251C',
+  teal: '#3A8BD0',
+  gold: '#E0A43B',
+  duck: '#F0B64E',
+  white: '#FFFFFF',
+  onCoral: '#FFFFFF',
+  danger: '#FF5A52',
+};
+
 export type ThemeColors = { [K in keyof typeof lightColors]: string };
 
-export type ThemeName = 'clean' | 'ember' | 'caffeine' | 'lucent' | 'matcha' | 'cream';
+export type ThemeName = 'onyx' | 'clean' | 'ember' | 'caffeine' | 'lucent' | 'matcha' | 'cream';
 
 export const THEMES: Record<ThemeName, { label: string; colors: ThemeColors; isDark: boolean; swatches: string[] }> = {
+  onyx: { label: 'Onyx', colors: onyxColors, isDark: true, swatches: ['#0B0B0C', '#F5F5F6', '#F24E1E'] },
   clean: { label: 'Clean', colors: cleanColors, isDark: false, swatches: ['#FFFFFF', '#0B0B0C', '#F24E1E'] },
   ember: { label: 'Ember', colors: emberColors, isDark: true, swatches: ['#13302C', '#F1EBDD', '#ED8137'] },
   caffeine: { label: 'Caffeine', colors: darkColors, isDark: true, swatches: ['#6F4E37', '#DCB985', '#C4D89A'] },
@@ -157,9 +181,9 @@ export const THEMES: Record<ThemeName, { label: string; colors: ThemeColors; isD
   cream: { label: 'Cream', colors: lightColors, isDark: false, swatches: ['#B4823C', '#5E8A3A', '#E7B44E'] },
 };
 
-// Clean (light) is the default. Ember, Caffeine and Lucent are alternatives;
-// matcha/cream stay defined so a previously-saved choice still loads.
-const THEME_ORDER: ThemeName[] = ['clean', 'ember', 'caffeine', 'lucent'];
+// Onyx (clean dark) is the default. Clean (light), Ember, Caffeine and Lucent
+// are alternatives; matcha/cream stay defined so a saved choice still loads.
+const THEME_ORDER: ThemeName[] = ['onyx', 'clean', 'ember', 'caffeine', 'lucent'];
 const STORAGE_KEY = 'huddle.theme';
 
 // Web loads Bricolage Grotesque + Figtree via Google Fonts (see the PWA
@@ -178,15 +202,15 @@ type ThemeValue = {
 };
 
 const ThemeContext = createContext<ThemeValue>({
-  colors: cleanColors,
-  isDark: false,
-  theme: 'clean',
+  colors: onyxColors,
+  isDark: true,
+  theme: 'onyx',
   setTheme: () => {},
   themes: [],
 });
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeName>('clean');
+  const [theme, setThemeState] = useState<ThemeName>('onyx');
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
