@@ -1,0 +1,22 @@
+name: iOS build → TestFlight
+
+# Run this on demand from the Expo dashboard (Workflows → Run) — including from
+# your phone — or with `eas workflow:run build-ios.yml`. It builds the
+# production iOS app on EAS and submits it to TestFlight. Requires your App
+# Store Connect API key to be stored on EAS (the first submit will prompt for
+# it if it isn't yet).
+
+jobs:
+  build_ios:
+    name: Build iOS (production)
+    type: build
+    params:
+      platform: ios
+      profile: production
+  submit_ios:
+    name: Submit to TestFlight
+    needs: [build_ios]
+    type: submit
+    params:
+      platform: ios
+      profile: production
